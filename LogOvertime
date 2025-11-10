@@ -1,0 +1,237 @@
+<div class="page-header">
+  <h1 class="page-title">Log Overtime (Add COC)</h1>
+  <p class="page-subtitle">Record approved overtime work for employees</p>
+</div>
+
+<div class="card" style="max-width: 1400px; margin: 0 auto;">
+  <div class="card-body" style="padding: 2rem;">
+    <!-- Success/Error Messages -->
+    <div id="messageContainer" style="margin-bottom: 1.5rem; display: none;"></div>
+
+    <!-- Certificate Exists Warning -->
+    <div id="certificateWarning" style="display: none; margin-bottom: 1.5rem; background: #fee2e2; border: 2px solid #ef4444; color: #991b1b; padding: 1rem; border-radius: 8px;">
+      <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <i class="fas fa-ban" style="font-size: 1.5rem;"></i>
+        <div>
+          <div style="font-weight: 600; margin-bottom: 0.25rem;">Cannot Log Overtime</div>
+          <div id="certificateWarningMessage" style="font-size: 0.875rem;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COC Progress Display -->
+    <div id="cocProgressContainer" style="display: none; margin-bottom: 1.5rem;">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <!-- Monthly Progress -->
+        <div style="background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%); padding: 1rem; border-radius: 8px;">
+          <div style="font-size: 0.875rem; color: #4338ca; font-weight: 600; margin-bottom: 0.5rem;">
+            <i class="fas fa-calendar-alt"></i> This Month
+          </div>
+          <div style="font-size: 1.5rem; font-weight: 700; color: #4f46e5;">
+            <span id="monthProgress">0</span> / 40 hrs
+          </div>
+          <div style="font-size: 0.75rem; color: #6366f1; margin-top: 0.25rem;">
+            <span id="monthRemaining">40</span> hrs remaining
+          </div>
+        </div>
+
+        <!-- Total Balance Progress -->
+        <div style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); padding: 1rem; border-radius: 8px;">
+          <div style="font-size: 0.875rem; color: #1e40af; font-weight: 600; margin-bottom: 0.5rem;">
+            <i class="fas fa-wallet"></i> Total Balance
+          </div>
+          <div style="font-size: 1.5rem; font-weight: 700; color: #2563eb;">
+            <span id="totalProgress">0</span> / 120 hrs
+          </div>
+          <div style="font-size: 0.75rem; color: #3b82f6; margin-top: 0.25rem;">
+            <span id="totalRemaining">120</span> hrs remaining
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <form id="overtimeForm" onsubmit="return handleOvertimeFormSubmit(event)">
+      <!-- Employee, Month, Year Selection -->
+      <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+        <div>
+          <label class="form-label">Employee <span style="color: #ef4444;">*</span></label>
+          <select name="employeeId" id="employeeId" required class="form-input">
+            <option value="">-- Select Employee --</option>
+            <!-- Populated by server -->
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Month <span style="color: #ef4444;">*</span></label>
+          <select name="month" id="month" required class="form-input">
+            <option value="">-- Select --</option>
+            <option value="January">January</option>
+            <option value="February">February</option>
+            <option value="March">March</option>
+            <option value="April">April</option>
+            <option value="May">May</option>
+            <option value="June">June</option>
+            <option value="July">July</option>
+            <option value="August">August</option>
+            <option value="September">September</option>
+            <option value="October">October</option>
+            <option value="November">November</option>
+            <option value="December">December</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Year <span style="color: #ef4444;">*</span></label>
+          <select name="year" id="year" required class="form-input">
+            <option value="">-- Select --</option>
+            <!-- Years populated dynamically -->
+          </select>
+        </div>
+      </div>
+
+      <!-- Entry Grid -->
+      <div id="overtimeEntriesSection" style="background: #f8f9fa; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; position: relative;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+          <h3 style="font-size: 1.125rem; font-weight: 600; color: #1a1f36;">Overtime Entries</h3>
+          <button type="button" id="addDayBtn" class="btn btn-secondary" onclick="addOvertimeRow()" disabled>
+            <i class="fas fa-plus"></i> Add Day
+          </button>
+        </div>
+
+        <!-- Disabled overlay message -->
+        <div id="entriesDisabledOverlay" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.9); display: flex; align-items: center; justify-content: center; border-radius: 8px; z-index: 10;">
+          <div style="text-align: center; color: #697386;">
+            <i class="fas fa-info-circle" style="font-size: 2rem; margin-bottom: 0.5rem; color: #4f46e5;"></i>
+            <p style="font-size: 1rem; font-weight: 600; margin: 0;">Please select Employee, Month, and Year first</p>
+          </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table class="entry-grid" id="entryTable" style="width: 100%; border-collapse: collapse; margin: 1rem 0;">
+            <thead>
+              <tr style="background: #f8f9fa;">
+                <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1a1f36; border-bottom: 2px solid #e8ebed; width: 120px;">Date Worked</th>
+                <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1a1f36; border-bottom: 2px solid #e8ebed; width: 100px;">Day Type</th>
+                <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1a1f36; border-bottom: 2px solid #e8ebed; width: 100px;">AM In</th>
+                <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1a1f36; border-bottom: 2px solid #e8ebed; width: 100px;">AM Out</th>
+                <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1a1f36; border-bottom: 2px solid #e8ebed; width: 100px;">PM In</th>
+                <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1a1f36; border-bottom: 2px solid #e8ebed; width: 100px;">PM Out</th>
+                <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1a1f36; border-bottom: 2px solid #e8ebed; width: 100px;">Hours Worked</th>
+                <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1a1f36; border-bottom: 2px solid #e8ebed; width: 100px;">COC Earned</th>
+                <th style="padding: 0.75rem; text-align: left; font-size: 0.875rem; font-weight: 600; color: #1a1f36; border-bottom: 2px solid #e8ebed; width: 80px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="entryTableBody">
+              <!-- Rows added dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Grand Total -->
+      <div style="background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%); color: white; padding: 1.5rem; border-radius: 8px; margin: 1.5rem 0; text-align: center;">
+        <div style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 0.5rem;">Grand Total COC Earned</div>
+        <div style="font-size: 2rem; font-weight: 700;" id="grandTotal">0.0 hours</div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div style="display: flex; gap: 0.75rem; justify-content: flex-end; padding-top: 1rem; border-top: 1px solid #e8ebed;">
+        <button type="button" onclick="resetOvertimeForm()" class="btn btn-secondary">Reset Form</button>
+        <button type="submit" id="saveBtn" class="btn btn-primary" disabled>Save Overtime Batch</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Duplicate Entry Modal -->
+<div id="duplicateModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); z-index: 1000; align-items: center; justify-content: center;">
+  <div style="background: white; border-radius: 12px; max-width: 500px; width: 90%; padding: 2rem; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);">
+    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+      <div style="flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%; background: #fef3c7; display: flex; align-items: center; justify-content: center;">
+        <i class="fas fa-exclamation-triangle" style="color: #f59e0b; font-size: 1.5rem;"></i>
+      </div>
+      <div>
+        <h3 style="margin: 0; font-size: 1.125rem; font-weight: 600; color: #1a1f36;">Duplicate Entry Detected</h3>
+      </div>
+    </div>
+    <p id="duplicateModalMessage" style="color: #697386; margin-bottom: 2rem; line-height: 1.6;"></p>
+    <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+      <button type="button" onclick="closeDuplicateModal(false)" class="btn btn-secondary">Cancel</button>
+      <button type="button" onclick="closeDuplicateModal(true)" class="btn btn-primary">Replace Existing</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .entry-grid input,
+  .entry-grid select {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid #e8ebed;
+    border-radius: 6px;
+    font-size: 0.875rem;
+  }
+
+  .entry-grid input:focus,
+  .entry-grid select:focus {
+    outline: none;
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+  }
+
+  .entry-grid input.error {
+    border-color: #ef4444;
+    background-color: #fee;
+  }
+
+  .entry-grid input.error:focus {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+  }
+
+  .entry-grid td {
+    padding: 0.5rem;
+    border-bottom: 1px solid #e8ebed;
+  }
+
+  .delete-row-btn {
+    background: #ef4444;
+    color: white;
+    border: none;
+    padding: 0.5rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.875rem;
+  }
+
+  .delete-row-btn:hover {
+    background: #dc2626;
+  }
+
+  .coc-earned-cell {
+    font-weight: 600;
+    color: #4f46e5;
+    text-align: center;
+  }
+
+  .day-type-badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .day-type-weekday {
+    background: #e0e7ff;
+    color: #4338ca;
+  }
+
+  .day-type-weekend {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .day-type-holiday {
+    background: #fce7f3;
+    color: #9f1239;
+  }
+</style>

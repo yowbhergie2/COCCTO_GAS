@@ -1,0 +1,167 @@
+<style>
+  /* Custom layout for Generate Certificate */
+  #certEmployeeListPanel {
+    width: 320px;
+    flex-shrink: 0;
+  }
+
+  #certDetailsPanel {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  /* Override split-view for this page */
+  .split-view {
+    display: flex !important;
+    gap: 1.5rem;
+  }
+
+  /* Month group card styling */
+  .month-certificate-card {
+    background: white;
+    border: 1px solid #e8ebed;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .month-certificate-card:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+
+  .month-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #e8ebed;
+  }
+
+  .month-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1a1f36;
+  }
+
+  .month-hours {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #4f46e5;
+  }
+
+  .cert-form-group {
+    margin-bottom: 1rem;
+  }
+
+  .cert-form-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #697386;
+    margin-bottom: 0.5rem;
+  }
+
+  /* --- NEW: Style for Success Modal --- */
+  .success-modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .success-modal-content {
+    background: white;
+    border-radius: 12px;
+    max-width: 500px;
+    width: 90%;
+    padding: 2rem;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    text-align: center;
+  }
+</style>
+
+<div class="page-header">
+  <h1 class="page-title">Generate COC Certificate</h1>
+  <p class="page-subtitle">Select employee and generate certificates for uncertified overtime</p>
+</div>
+
+<div class="split-view">
+  <!-- Left Panel: Employee List -->
+  <div class="split-panel" id="certEmployeeListPanel">
+    <div class="panel-header">
+      <div class="panel-title">Select Employee</div>
+    </div>
+    <div class="search-container">
+      <i class="fas fa-search search-icon"></i>
+      <input type="text" id="certEmployeeSearch" placeholder="Search employees..."
+             class="search-input" oninput="filterCertEmployees()">
+    </div>
+    <div class="panel-body" id="certEmployeeListContainer">
+      <div class="empty-state">
+        <i class="fas fa-spinner fa-spin"></i>
+        <p>Loading employees...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel: Certificate Generation -->
+  <div class="split-panel" id="certDetailsPanel">
+    <div class="panel-body">
+      <!-- Empty State (shown when no employee selected) -->
+      <div id="certEmptyState" style="padding: 4rem 2rem; text-align: center;">
+        <i class="fas fa-certificate" style="font-size: 3rem; color: #cbd5e1; margin-bottom: 1rem;"></i>
+        <p style="color: #697386;">Select an employee to view uncertified overtime and generate certificates</p>
+      </div>
+
+      <!-- Certificate Content (hidden by default) -->
+      <div id="certContent" style="display: none; padding: 1.5rem;">
+        <!-- Employee Info -->
+        <div id="certEmployeeInfoSection" style="margin-bottom: 1.5rem; padding: 1rem 1.25rem; background: #f9fafb; border: 1px solid #e1e4e8; border-radius: 8px;">
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <i class="fas fa-user-circle" style="font-size: 1.5rem; color: #4f46e5;"></i>
+            <div>
+              <div id="certEmployeeNameDisplay" style="font-size: 1.125rem; font-weight: 600; color: #1a1f36;">--</div>
+              <div id="certEmployeeIdDisplay" style="font-size: 0.875rem; color: #697386;">Employee ID: --</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Uncertified Months Container -->
+        <div id="uncertifiedMonthsContainer">
+          <div class="empty-state">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading uncertified overtime...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- --- NEW: Success Modal --- -->
+<div id="successModalOverlay" class="success-modal-overlay">
+  <div class="success-modal-content">
+    <div style="margin-bottom: 1.5rem; text-align: center;">
+      <i class="fas fa-check-circle" style="font-size: 3rem; color: #10b981; margin-bottom: 1rem;"></i>
+      <h3 style="margin: 0; font-size: 1.25rem; font-weight: 600; color: #1a1f36;">Success</h3>
+    </div>
+    <p id="successModalMessage" style="color: #697386; margin-bottom: 2rem; line-height: 1.6;">
+      Certificate generated successfully.
+    </p>
+    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+      <button id="successModalPdfButton" class="btn btn-primary" style="width: 100%; justify-content: center;">
+        <i class="fas fa-file-pdf"></i> View/Download PDF
+      </button>
+      <button onclick="closeSuccessModal()" class="btn btn-secondary" style="width: 100%; justify-content: center;">
+        Close
+      </button>
+    </div>
+  </div>
+</div>

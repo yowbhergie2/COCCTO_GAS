@@ -1,0 +1,163 @@
+<style>
+  /* Custom layout for Employee Ledger */
+  #employeeListPanel {
+    /* Increased width for better readability */
+    width: 320px; 
+    flex-shrink: 0;
+  }
+
+  #employeeLedgerPanel {
+    flex: 1;
+    min-width: 0; /* Allow panel to shrink below content width */
+    overflow-x: auto; /* Allow horizontal scroll if needed */
+  }
+
+  /* Override split-view for this page */
+  .split-view {
+    display: flex !important;
+    gap: 1.5rem; /* Increased gap */
+  }
+
+  /* Increased font size and padding for ledger tables */
+  #beginningBalanceContainer table th,
+  #beginningBalanceContainer table td,
+  #ledgerTableContainer table th,
+  #ledgerTableContainer table td {
+    padding: 0.75rem 1rem !important; /* Increased padding */
+    font-size: 0.875rem !important; /* Increased font size (sm) */
+    white-space: nowrap;
+  }
+
+  /* Table headers */
+  #beginningBalanceContainer table th,
+  #ledgerTableContainer table th {
+    font-size: 0.8125rem !important; /* Increased font size (xs) */
+    text-transform: uppercase;
+    color: #697386;
+  }
+
+  /* Increased size for balance cards */
+  .balance-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.5rem; /* Increased gap */
+    margin-bottom: 2rem; /* Increased margin */
+  }
+
+  .balance-card {
+    padding: 1.5rem !important; /* Increased padding */
+    border-radius: 8px !important;
+  }
+
+  .balance-card-label {
+    font-size: 0.875rem !important; /* Increased font size (sm) */
+    opacity: 0.9;
+    margin-bottom: 0.375rem;
+  }
+
+  .balance-card-value {
+    font-size: 1.75rem !important; /* Increased font size (xl) */
+    font-weight: 700;
+  }
+</style>
+
+<div class="page-header">
+  <h1 class="page-title">View Employee Ledger</h1>
+  <p class="page-subtitle">View employee COC balance and transaction history</p>
+</div>
+
+<div class="split-view">
+  <!-- Left Panel: Employee List -->
+  <div class="split-panel" id="employeeListPanel">
+    <div class="panel-header">
+      <div class="panel-title">Select Employee</div>
+    </div>
+    <div class="search-container">
+      <i class="fas fa-search search-icon"></i>
+      <input type="text" id="ledgerEmployeeSearch" placeholder="Search employees..."
+             class="search-input" oninput="filterLedgerEmployees()">
+    </div>
+    <div class="panel-body" id="ledgerEmployeeListContainer">
+      <div class="empty-state">
+        <i class="fas fa-spinner fa-spin"></i>
+        <p>Loading employees...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel: Employee Ledger -->
+  <div class="split-panel" id="employeeLedgerPanel">
+    <div class="panel-body">
+      <!-- Empty State (shown when no employee selected) -->
+      <div id="ledgerEmptyState" style="padding: 4rem 2rem; text-align: center;">
+        <i class="fas fa-user-circle" style="font-size: 3rem; color: #cbd5e1; margin-bottom: 1rem;"></i>
+        <p style="color: #697386;">Select an employee to view their COC ledger</p>
+      </div>
+
+      <!-- Ledger Content (hidden by default) -->
+      <!-- Added padding to this container -->
+      <div id="ledgerContent" style="display: none; padding: 1.5rem;">
+      <!-- Employee Info -->
+      <div id="employeeInfoSection" style="margin-bottom: 1.5rem; padding: 1rem 1.25rem; background: #f9fafb; border: 1px solid #e1e4e8; border-radius: 8px;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <i class="fas fa-user-circle" style="font-size: 1.5rem; color: #4f46e5;"></i>
+          <div>
+            <div id="employeeNameDisplay" style="font-size: 1.125rem; font-weight: 600; color: #1a1f36;">--</div>
+            <div id="employeeIdDisplay" style="font-size: 0.875rem; color: #697386;">Employee ID: --</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Balance Summary Cards -->
+      <div class="balance-cards">
+        <!-- Active Balance -->
+        <div class="balance-card" style="background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%); color: white;">
+          <div class="balance-card-label">Active</div>
+          <div class="balance-card-value" id="activeBalanceDisplay">0.0</div>
+        </div>
+
+        <!-- Uncertified -->
+        <div class="balance-card" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white;">
+          <div class="balance-card-label">Uncertified</div>
+          <div class="balance-card-value" id="uncertifiedBalanceDisplay">0.0</div>
+        </div>
+
+        <!-- Total Earned -->
+        <div class="balance-card" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white;">
+          <div class="balance-card-label">Total Earned</div>
+          <div class="balance-card-value" id="totalEarnedDisplay">0.0</div>
+        </div>
+
+        <!-- Used COCs -->
+        <div class="balance-card" style="background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%); color: white;">
+          <div class="balance-card-label">Used</div>
+          <div class="balance-card-value" id="usedCOCsDisplay">0.0</div>
+        </div>
+      </div>
+
+      <!-- Beginning Balance (Historical Data) -->
+      <div id="beginningBalanceSection" style="margin-top: 1.5rem; display: none;">
+        <h3 style="font-size: 1.125rem; font-weight: 600; color: #1a1f36; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fas fa-history" style="font-size: 1rem;"></i> Beginning Balance
+        </h3>
+        <div id="beginningBalanceContainer" style="background: #fafbfc; border: 1px solid #e1e4e8; border-radius: 8px; padding: 0.5rem;">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+
+      <!-- COC Ledger -->
+      <div style="margin-top: 1.5rem;">
+        <h3 style="font-size: 1.125rem; font-weight: 600; color: #1a1f36; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+          <i class="fas fa-book" style="font-size: 1rem;"></i> COC Ledger
+        </h3>
+        <div id="ledgerTableContainer">
+          <div class="empty-state">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading ledger...</p>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+</div>
